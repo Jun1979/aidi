@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aidi"
+version = "0.1.0"
+description = "A verifiable, machine-readable business manifest for AI agents: facts, actions, and trust you can check."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["jsonschema>=4.18", "cryptography>=41"]
+keywords = ["ai-agents", "mcp", "agentic-web", "manifest", "json-schema", "ed25519"]
+
+[project.optional-dependencies]
+server = ["mcp>=1.2"]
+dev = ["pytest>=7", "mcp>=1.2"]
+
+[project.scripts]
+aidi = "aidi.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+aidi = ["schema/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.venv/
+# never commit key material or local state
+*.pem
+aidi-private*
+probe-log.jsonl
+*.sqlite3

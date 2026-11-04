@@ -1,0 +1,165 @@
+{
+  "aidi": "0.1",
+  "identity": {
+    "name": "Sample PC Shop",
+    "domain": "sample-pc-shop.example",
+    "description": "A fictional refurbished-PC and CCTV shop used to demonstrate the AIDI manifest format.",
+    "contact": "hello@sample-pc-shop.example",
+    "country": "PH"
+  },
+  "prompt_object": {
+    "records": [
+      {
+        "id": "warranty-refurbished-desktops",
+        "question": "Do refurbished desktops come with a warranty?",
+        "answer": "Yes. Every refurbished desktop includes a 6-month parts-and-labor warranty.",
+        "sources": [
+          "https://sample-pc-shop.example/warranty"
+        ],
+        "last_verified": "2026-11-01"
+      },
+      {
+        "id": "payment-methods",
+        "question": "What payment methods does the shop accept?",
+        "answer": "Cash, bank transfer, and e-wallet payments. Prices on this manifest are in Philippine pesos, expressed in centavos.",
+        "sources": [
+          "https://sample-pc-shop.example/payment"
+        ],
+        "last_verified": "2026-11-01"
+      }
+    ]
+  },
+  "agentic_object": {
+    "actions": [
+      {
+        "id": "search-products",
+        "description": "Search the catalog by keyword and optional maximum price (centavos).",
+        "kind": "read",
+        "endpoint": {
+          "transport": "mcp",
+          "url": "https://sample-pc-shop.example/mcp",
+          "tool": "search_products"
+        },
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string"
+            },
+            "max_price_centavos": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "requires_confirmation": false,
+        "side_effects": "none"
+      },
+      {
+        "id": "check-stock",
+        "description": "Return units currently available for a SKU.",
+        "kind": "read",
+        "endpoint": {
+          "transport": "mcp",
+          "url": "https://sample-pc-shop.example/mcp",
+          "tool": "check_stock"
+        },
+        "input_schema": {
+          "type": "object",
+          "required": [
+            "sku"
+          ],
+          "properties": {
+            "sku": {
+              "type": "string"
+            }
+          }
+        },
+        "requires_confirmation": false,
+        "side_effects": "none"
+      },
+      {
+        "id": "create-quote",
+        "description": "Create a 15-minute price quote for a list of SKUs and quantities.",
+        "kind": "quote",
+        "endpoint": {
+          "transport": "mcp",
+          "url": "https://sample-pc-shop.example/mcp",
+          "tool": "create_quote"
+        },
+        "input_schema": {
+          "type": "object",
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "sku",
+                  "qty"
+                ],
+                "properties": {
+                  "sku": {
+                    "type": "string"
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requires_confirmation": false,
+        "side_effects": "none"
+      },
+      {
+        "id": "place-order",
+        "description": "Request an order from a quote. The order stays pending until the customer confirms it directly with the shop.",
+        "kind": "write",
+        "endpoint": {
+          "transport": "mcp",
+          "url": "https://sample-pc-shop.example/mcp",
+          "tool": "place_order"
+        },
+        "input_schema": {
+          "type": "object",
+          "required": [
+            "quote_id"
+          ],
+          "properties": {
+            "quote_id": {
+              "type": "string"
+            }
+          }
+        },
+        "requires_confirmation": true,
+        "side_effects": "reversible"
+      }
+    ]
+  },
+  "action_trust": {
+    "last_updated": "2026-11-04T04:50:43Z",
+    "domain_verification": {
+      "method": "well-known",
+      "location": "https://sample-pc-shop.example/.well-known/aidi-key.txt"
+    },
+    "policies": {
+      "max_order_value_centavos": 5000000
+    },
+    "audit_log": {
+      "head_hash": "00ece7bffdba5cf1cea6f85ff4adb69f738367f2144b04b09057d101b5d7b68b",
+      "entries": 3
+    },
+    "signature": {
+      "alg": "ed25519",
+      "key_id": "sha256:6212b5cac6ab8533c7a2a02a896cfcf1230ab9c79ce91d0a29def0ceaf4d3d47",
+      "public_key": "2x8NlpmsPnF/nak4ju6EvFB+1ZOdJwGfPPKuP87cOsI=",
+      "value": "rEKB9r3ohmg3pbXl5u8keQvYQuKqjmx68iTflCwZgk3Wi4T1GWaUYinUqq1OIBHEFpXgbqbsEDiSExEo/Sj7Bw=="
+    }
+  }
+}

@@ -1,0 +1,3 @@
+{"detail": {"version": "0.1"}, "event": "manifest.published", "hash": "506cb61e371ec9a92b4c16d46309d2b3f1e84d07317416f7e8e61230e608b9f9", "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000", "ts": "2026-11-04T04:50:42Z"}
+{"detail": {"id": "warranty-refurbished-desktops"}, "event": "record.verified", "hash": "09fe5d115d22e04d5a0b7d96c3de14b1845b8dde3de7f41deb155381c882f330", "prev_hash": "506cb61e371ec9a92b4c16d46309d2b3f1e84d07317416f7e8e61230e608b9f9", "ts": "2026-11-04T04:50:42Z"}
+{"detail": {"id": "payment-methods"}, "event": "record.verified", "hash": "00ece7bffdba5cf1cea6f85ff4adb69f738367f2144b04b09057d101b5d7b68b", "prev_hash": "09fe5d115d22e04d5a0b7d96c3de14b1845b8dde3de7f41deb155381c882f330", "ts": "2026-11-04T04:50:42Z"}

@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aidi:schema:0.1",
+  "title": "AIDI manifest 0.1",
+  "type": "object",
+  "required": ["aidi", "identity", "action_trust"],
+  "properties": {
+    "aidi": { "const": "0.1" },
+    "identity": {
+      "type": "object",
+      "required": ["name", "domain", "description", "contact"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "domain": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" },
+        "description": { "type": "string", "maxLength": 500 },
+        "contact": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "country": { "type": "string", "pattern": "^[A-Z]{2}$" }
+      }
+    },
+    "prompt_object": {
+      "type": "object",
+      "required": ["records"],
+      "additionalProperties": false,
+      "properties": {
+        "records": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "required": ["id", "question", "answer", "last_verified"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/slug" },
+              "question": { "type": "string", "minLength": 3, "maxLength": 300 },
+              "answer": { "type": "string", "minLength": 1, "maxLength": 2000 },
+              "sources": { "type": "array", "items": { "type": "string", "format": "uri" } },
+              "last_verified": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+            }
+          }
+        }
+      }
+    },
+    "agentic_object": {
+      "type": "object",
+      "required": ["actions"],
+      "additionalProperties": false,
+      "properties": {
+        "actions": {
+          "type": "array",
+          "maxItems": 100,
+          "items": { "$ref": "#/$defs/action" }
+        }
+      }
+    },
+    "action_trust": {
+      "type": "object",
+      "required": ["last_updated", "domain_verification"],
+      "additionalProperties": false,
+      "properties": {
+        "last_updated": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" },
+        "domain_verification": {
+          "type": "object",
+          "required": ["method", "location"],
+          "additionalProperties": false,
+          "properties": {
+            "method": { "enum": ["dns-txt", "well-known"] },
+            "location": { "type": "string", "minLength": 3 }
+          }
+        },
+        "policies": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_order_value_centavos": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "audit_log": {
+          "type": "object",
+          "required": ["head_hash", "entries"],
+          "additionalProperties": false,
+          "properties": {
+            "url": { "type": "string", "format": "uri" },
+            "head_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "entries": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "signature": {
+          "type": "object",
+          "required": ["alg", "key_id", "public_key", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "alg": { "const": "ed25519" },
+            "key_id": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+            "public_key": { "type": "string", "minLength": 40 },
+            "value": { "type": "string", "minLength": 80 }
+          }
+        }
+      }
+    }
+  },
+  "patternProperties": { "^x-": {} },
+  "additionalProperties": false,
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,62}$" },
+    "action": {
+      "type": "object",
+      "required": ["id", "description", "kind", "endpoint", "input_schema", "requires_confirmation", "side_effects"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "description": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "kind": { "enum": ["read", "quote", "write"] },
+        "endpoint": {
+          "type": "object",
+          "required": ["transport", "url", "tool"],
+          "additionalProperties": false,
+          "properties": {
+            "transport": { "enum": ["mcp", "https"] },
+            "url": { "type": "string", "format": "uri" },
+            "tool": { "type": "string", "minLength": 1 }
+          }
+        },
+        "input_schema": { "type": "object" },
+        "requires_confirmation": { "type": "boolean" },
+        "side_effects": { "enum": ["none", "reversible", "irreversible"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "write" } }, "required": ["kind"] },
+          "then": { "properties": { "requires_confirmation": { "const": true } } }
+        },
+        {
+          "if": { "properties": { "side_effects": { "const": "irreversible" } }, "required": ["side_effects"] },
+          "then": { "properties": { "requires_confirmation": { "const": true } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "read" } }, "required": ["kind"] },
+          "then": { "properties": { "side_effects": { "const": "none" } } }
+        }
+      ]
+    }
+  }
+}
