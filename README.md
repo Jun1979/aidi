@@ -2,7 +2,7 @@
 
 **A verifiable business manifest for AI agents: facts they can read, actions they can take, and trust they can check.**
 
-[![CI](https://github.com/YOUR_GITHUB_USERNAME/aidi/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_GITHUB_USERNAME/aidi/actions)
+[![CI](https://github.com/Jun1979/aidi/actions/workflows/ci.yml/badge.svg)](https://github.com/Jun1979/aidi/actions)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 ![status](https://img.shields.io/badge/status-draft%20%2F%20unproven-orange)
 
