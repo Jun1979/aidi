@@ -67,7 +67,7 @@ def cmd_sign(args: argparse.Namespace) -> int:
 
 def cmd_verify(args: argparse.Namespace) -> int:
     manifest = _load(args.file)
-    result = verify_manifest(manifest, expected_fingerprint=args.fingerprint)
+    result = verify_manifest(manifest, expected_fingerprint=args.fingerprint, max_age_days=getattr(args, 'max_age_days', None))
     ok = result.ok
     for p in result.problems:
         print(f"error: {p}")
@@ -154,6 +154,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("file")
     s.add_argument("--fingerprint", help="fingerprint published by the domain owner")
     s.add_argument("--audit", help="audit log to check against the pinned head")
+    s.add_argument("--max-age-days", type=int, help="reject a manifest whose last_updated is older than this many days (default: warn after 90)")
     s.set_defaults(fn=cmd_verify)
 
     s = sub.add_parser("audit", help="append to or verify a hash-chained audit log")
