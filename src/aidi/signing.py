@@ -105,9 +105,39 @@ class VerifyResult:
     warnings: list[str] = field(default_factory=list)
 
 
+STALE_WARN_DAYS = 90      # an older signed manifest still verifies, but the reader is told how old its facts are
+
+
+def _parse_utc(text: Any) -> dt.datetime | None:
+    try:
+        return dt.datetime.fromisoformat(str(text).replace("Z", "+00:00")).astimezone(dt.timezone.utc)
+    except (ValueError, TypeError):
+        return None
+
+
+def _check_freshness(manifest: dict[str, Any], result: VerifyResult, now: dt.datetime | None, max_age_days: int | None) -> None:
+    """A valid signature is also valid for an OLD copy: an agent could be shown last year's prices or a withdrawn manifest.
+    `last_updated` is inside the signed bytes, so it cannot be changed without breaking the signature, and we can judge it."""
+    stamp = (manifest.get("action_trust") or {}).get("last_updated")
+    when = _parse_utc(stamp)
+    if when is None:
+        (result.problems if max_age_days is not None else result.warnings).append("no readable last_updated date: cannot tell how fresh the manifest is")
+        return
+    now = now or dt.datetime.now(dt.timezone.utc)
+    age = (now - when).total_seconds() / 86400
+    if age < -1:
+        result.problems.append("last_updated is in the future (clock error, or a manifest dated to look fresh)")
+    elif max_age_days is not None and age > max_age_days:
+        result.problems.append(f"manifest is {int(age)} days old; the limit is {max_age_days}")
+    elif age > STALE_WARN_DAYS:
+        result.warnings.append(f"manifest was last updated {int(age)} days ago; its facts may be out of date")
+
+
 def verify_manifest(
-    manifest: dict[str, Any], *, expected_fingerprint: str | None = None
+    manifest: dict[str, Any], *, expected_fingerprint: str | None = None,
+    max_age_days: int | None = None, now: dt.datetime | None = None,
 ) -> VerifyResult:
+    """`max_age_days`: reject a manifest older than this (default: only warn after 90 days). `now` is for tests."""
     result = VerifyResult(ok=False)
     sig = (manifest.get("action_trust") or {}).get("signature")
     if not isinstance(sig, dict):
@@ -138,6 +168,10 @@ def verify_manifest(
         return result
 
     result.ok = True
+    _check_freshness(manifest, result, now, max_age_days)
+    if result.problems:
+        result.ok = False
+        return result
     if expected_fingerprint is None:
         result.warnings.append(
             "signature is valid, but the key is not bound to the domain: "

@@ -40,6 +40,7 @@ Tamper with one character in `examples/sample-shop.aidi.json` and run `aidi veri
 aidi keygen --out ./keys                       # prints your key fingerprint
 aidi sign my-manifest.json --key keys/aidi-private.pem --audit my.audit.jsonl
 aidi verify my-manifest.json --fingerprint sha256:...   # the one you published on your domain
+aidi verify my-manifest.json --max-age-days 30           # also refuse a copy older than 30 days (default: only warn after 90)
 ```
 
 ## What is in the box

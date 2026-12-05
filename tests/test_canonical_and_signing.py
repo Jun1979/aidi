@@ -61,3 +61,32 @@ def test_swapping_in_attacker_key_is_caught_by_binding(unsigned):
 
 def test_missing_signature():
     assert not verify_manifest({"action_trust": {}}).ok
+
+
+def test_old_signed_manifest_is_flagged_not_silently_trusted(unsigned):
+    import datetime as dt
+    key, _ = _key()
+    signed = sign_manifest(unsigned, key, now="2026-01-01T00:00:00Z")
+    day = lambda n: dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc) + dt.timedelta(days=n)
+    fresh = verify_manifest(signed, now=day(3))
+    assert fresh.ok and not any("days ago" in w for w in fresh.warnings)
+    old = verify_manifest(signed, now=day(200))
+    assert old.ok and any("200 days ago" in w for w in old.warnings)             # still verifies, but the reader is told
+    strict = verify_manifest(signed, max_age_days=30, now=day(200))
+    assert not strict.ok and any("200 days old" in p for p in strict.problems)
+    assert verify_manifest(signed, max_age_days=30, now=day(10)).ok
+
+
+def test_manifest_dated_in_the_future_is_refused(unsigned):
+    import datetime as dt
+    key, _ = _key()
+    signed = sign_manifest(unsigned, key, now="2030-01-01T00:00:00Z")
+    r = verify_manifest(signed, now=dt.datetime(2026, 12, 5, tzinfo=dt.timezone.utc))
+    assert not r.ok and any("future" in p for p in r.problems)
+
+
+def test_unreadable_date_is_a_warning_by_default_and_an_error_when_strict(unsigned):
+    key, _ = _key()
+    signed = sign_manifest(unsigned, key, now="not-a-date")
+    assert verify_manifest(signed).ok and any("last_updated" in w for w in verify_manifest(signed).warnings)
+    assert not verify_manifest(signed, max_age_days=30).ok
