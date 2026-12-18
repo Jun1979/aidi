@@ -90,3 +90,39 @@ def test_unreadable_date_is_a_warning_by_default_and_an_error_when_strict(unsign
     signed = sign_manifest(unsigned, key, now="not-a-date")
     assert verify_manifest(signed).ok and any("last_updated" in w for w in verify_manifest(signed).warnings)
     assert not verify_manifest(signed, max_age_days=30).ok
+
+
+def test_revoked_key_is_refused_even_when_signature_and_binding_are_valid(unsigned):
+    key, pub = _key()
+    signed = sign_manifest(unsigned, key)
+    fp = fingerprint(pub)
+    r = verify_manifest(signed, expected_fingerprint=fp, revoked_fingerprints=[fp])
+    assert not r.ok and not r.bound_to_domain and any("revocation list" in p for p in r.problems)
+    assert verify_manifest(signed, expected_fingerprint=fp, revoked_fingerprints=["sha256:" + "0" * 64]).ok
+    assert verify_manifest(signed, revoked_fingerprints=[]).ok
+
+
+def test_revocation_list_parsing_ignores_comments_and_rejects_typos():
+    from aidi.signing import parse_revocation_list
+    good = "sha256:" + "a" * 64
+    assert parse_revocation_list(f"# retired 2026-12\n\n{good.upper().replace('SHA256', 'sha256')}  # old shop key\n") == {good}
+    for bad in ("sha256:abc", "md5:" + "a" * 32, "sha256:" + "g" * 64, good + "x"):
+        with pytest.raises(ValueError):
+            parse_revocation_list(bad)
+
+
+def test_cli_verify_revoked_flag_fails_closed(unsigned, tmp_path, capsys):
+    import json
+    from aidi.cli import main
+    key, pub = _key()
+    path = tmp_path / "m.json"
+    path.write_text(json.dumps(sign_manifest(unsigned, key)), encoding="utf-8")
+    revoked = tmp_path / "revoked.txt"
+    revoked.write_text(f"# compromised\n{fingerprint(pub)}\n", encoding="utf-8")
+    assert main(["verify", str(path), "--revoked", str(revoked)]) == 1
+    assert "revocation list" in capsys.readouterr().out
+    revoked.write_text("sha256:not-a-fingerprint\n", encoding="utf-8")
+    assert main(["verify", str(path), "--revoked", str(revoked)]) == 1            # malformed list: refuse, don't skip
+    assert main(["verify", str(path), "--revoked", str(tmp_path / "missing.txt")]) == 1
+    revoked.write_text("sha256:" + "0" * 64 + "\n", encoding="utf-8")
+    assert main(["verify", str(path), "--revoked", str(revoked)]) == 0

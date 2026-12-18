@@ -14,8 +14,9 @@ import base64
 import copy
 import datetime as dt
 import hashlib
+import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Iterable
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
@@ -133,11 +134,33 @@ def _check_freshness(manifest: dict[str, Any], result: VerifyResult, now: dt.dat
         result.warnings.append(f"manifest was last updated {int(age)} days ago; its facts may be out of date")
 
 
+_FINGERPRINT_RE = re.compile(r"sha256:[0-9a-f]{64}")
+
+
+def parse_revocation_list(text: str) -> set[str]:
+    """Parse a verifier-side list of revoked key fingerprints: one `sha256:<64 hex>` per line.
+
+    Blank lines and `#` comments (whole-line or trailing) are ignored. A malformed line raises ValueError
+    instead of being skipped: a typo must not quietly turn a revoked key back into a trusted one."""
+    revoked: set[str] = set()
+    for number, raw in enumerate(text.splitlines(), start=1):
+        line = raw.split("#", 1)[0].strip().lower()
+        if not line:
+            continue
+        if not _FINGERPRINT_RE.fullmatch(line):
+            raise ValueError(f"revocation list line {number}: not a sha256:<64 hex> fingerprint")
+        revoked.add(line)
+    return revoked
+
+
 def verify_manifest(
     manifest: dict[str, Any], *, expected_fingerprint: str | None = None,
     max_age_days: int | None = None, now: dt.datetime | None = None,
+    revoked_fingerprints: Iterable[str] | None = None,
 ) -> VerifyResult:
-    """`max_age_days`: reject a manifest older than this (default: only warn after 90 days). `now` is for tests."""
+    """`max_age_days`: reject a manifest older than this (default: only warn after 90 days). `now` is for tests.
+    `revoked_fingerprints`: key fingerprints the verifier knows are compromised or retired; a manifest signed
+    by one of them is refused even if the signature is valid and the key matches the domain's published fingerprint."""
     result = VerifyResult(ok=False)
     sig = (manifest.get("action_trust") or {}).get("signature")
     if not isinstance(sig, dict):
@@ -157,6 +180,9 @@ def verify_manifest(
     result.fingerprint = fingerprint(public_raw)
     if sig.get("key_id") != result.fingerprint:
         result.problems.append("key_id does not match the embedded public key")
+        return result
+    if revoked_fingerprints is not None and result.fingerprint in {r.lower() for r in revoked_fingerprints}:
+        result.problems.append(f"signing key {result.fingerprint} is on the revocation list")
         return result
     try:
         public.verify(value, _payload(manifest))

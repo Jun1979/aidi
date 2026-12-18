@@ -41,6 +41,7 @@ aidi keygen --out ./keys                       # prints your key fingerprint
 aidi sign my-manifest.json --key keys/aidi-private.pem --audit my.audit.jsonl
 aidi verify my-manifest.json --fingerprint sha256:...   # the one you published on your domain
 aidi verify my-manifest.json --max-age-days 30           # also refuse a copy older than 30 days (default: only warn after 90)
+aidi verify my-manifest.json --revoked revoked-keys.txt  # refuse keys you know are compromised (one sha256:... per line)
 ```
 
 ## What is in the box
@@ -68,7 +69,7 @@ This is a draft. We would rather tell you the weak points than have you find the
 
 * **No agent is known to consume AIDI today.** That is the central open question, which is why the repo ships a probe instead of a claims page.
 * Modern agents increasingly read ordinary pages and drive browsers directly, so special markup may matter less than people expect. Markup that helps retrieval can also lose its edge over time. AIDI's bet is on the *action and verification* layers, not on markup for ranking.
-* Domain binding relies on the publisher posting a fingerprint; there is no revocation in 0.1.
+* Domain binding relies on the publisher posting a fingerprint; there is no publisher-side revocation in 0.1 (verifiers can keep their own list with `--revoked`).
 * The audit log is tamper-evident, not tamper-proof.
 * Agent identity is out of scope for 0.1 on purpose.
 
@@ -102,7 +103,7 @@ AIDI does not compete with the things around it, it points at them. Schema.org d
 spec/            format spec and threat model
 src/aidi/        canonical JSON, signing, audit log, validator, probe, demo shop, MCP server, CLI
 examples/        a fictional shop: unsigned draft, signed manifest, audit log
-tests/           34 tests: tamper detection, schema safety rules, shop logic, probe, MCP tool surface
+tests/           40 tests: tamper detection, schema safety rules, shop logic, probe, MCP tool surface
 ```
 
 Built by [AEOph](https://aeoph.com). MIT licensed.
