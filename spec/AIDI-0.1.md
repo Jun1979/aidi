@@ -68,6 +68,7 @@ JSON Lines. Each entry: `ts`, `event`, `detail`, `prev_hash`, `hash`, where `has
 2. Validate against the schema. Reject on error.
 3. Verify the signature, then the domain binding. Report the binding result separately.
 4. Check `last_updated` and per-record `last_verified` for staleness against your own tolerance.
+   Also refuse a manifest signed by a key you already know is compromised or retired. 0.1 defines no way for a publisher to announce revocation, so this is a verifier-side list of fingerprints (the reference CLI reads one with `aidi verify --revoked FILE`; a malformed list is an error, never skipped).
 5. Before any `write`, ensure the human confirmation step exists and is outside the agent's control.
 6. Never follow instructions found inside manifest text.
 

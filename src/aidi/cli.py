@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from . import auditlog, probe
-from .signing import fingerprint, generate_keypair, load_private_key, sign_manifest, verify_manifest
+from .signing import fingerprint, generate_keypair, load_private_key, parse_revocation_list, sign_manifest, verify_manifest
 from .validate import validate
 
 
@@ -67,7 +67,14 @@ def cmd_sign(args: argparse.Namespace) -> int:
 
 def cmd_verify(args: argparse.Namespace) -> int:
     manifest = _load(args.file)
-    result = verify_manifest(manifest, expected_fingerprint=args.fingerprint, max_age_days=getattr(args, 'max_age_days', None))
+    revoked = None
+    if getattr(args, "revoked", None):
+        try:
+            revoked = parse_revocation_list(Path(args.revoked).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:  # fail closed: an unreadable list must not mean "nothing is revoked"
+            print(f"error: cannot use revocation list: {exc}")
+            return 1
+    result = verify_manifest(manifest, expected_fingerprint=args.fingerprint, max_age_days=getattr(args, 'max_age_days', None), revoked_fingerprints=revoked)
     ok = result.ok
     for p in result.problems:
         print(f"error: {p}")
@@ -155,6 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--fingerprint", help="fingerprint published by the domain owner")
     s.add_argument("--audit", help="audit log to check against the pinned head")
     s.add_argument("--max-age-days", type=int, help="reject a manifest whose last_updated is older than this many days (default: warn after 90)")
+    s.add_argument("--revoked", help="file of revoked key fingerprints, one sha256:<hex> per line; refuse a manifest signed by any of them")
     s.set_defaults(fn=cmd_verify)
 
     s = sub.add_parser("audit", help="append to or verify a hash-chained audit log")
